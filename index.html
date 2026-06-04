@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AURA | Premium Real Estate</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap');
+    
+    :root {
+      --gold: #D4AF37;
+      --gold-light: #F4E8C1;
+      --dark: #050505;
+      --dark-lighter: #0f0f0f;
+    }
+    
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: auto; }
+    
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--dark);
+      color: white;
+      overflow-x: hidden;
+      cursor: none;
+    }
+    
+    .font-serif { font-family: 'Playfair Display', serif; }
+    
+    /* ===== LOADING SCREEN ===== */
+    #loader {
+      position: fixed; inset: 0;
+      background: var(--dark);
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .loader-text {
+      font-family: 'Playfair Display', serif;
+      font-size: 3rem;
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      overflow: hidden;
+    }
+    .loader-text span {
+      display: inline-block;
+      transform: translateY(100%);
+    }
+    .loader-line {
+      width: 200px; height: 1px;
+      background: rgba(212, 175, 55, 0.2);
+      margin-top: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .loader-line-fill {
+      position: absolute; left: 0; top: 0;
+      height: 100%; width: 0%;
+      background: var(--gold);
+    }
+    .loader-counter {
+      margin-top: 1rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+    
+    /* ===== CUSTOM CURSOR ===== */
+    .cursor-main {
+      position: fixed;
+      width: 8px; height: 8px;
+      background: var(--gold);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: width 0.3s, height 0.3s, background 0.3s;
+      mix-blend-mode: difference;
+    }
+    .cursor-main.hover {
+      width: 48px; height: 48px;
+      background: transparent;
+      border: 1.5px solid var(--gold);
+      mix-blend-mode: normal;
+    }
+    
+    .cursor-trail-ring {
+      position: fixed;
+      width: 28px; height: 28px;
+      border: 1.5px solid rgba(212, 175, 55, 0.4);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: width 0.3s, height 0.3s, border-color 0.3s;
+    }
+    .cursor-trail-ring.hover {
+      width: 64px; height: 64px;
+      border-color: rgba(212, 175, 55, 0.7);
+    }
+    
+    .cursor-dot {
+      position: fixed;
+      width: 6px; height: 6px;
+      background: rgba(212, 175, 55, 0.6);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9997;
+      transform: translate(-50%, -50%);
+      will-change: transform;
+    }
+    .cursor-dot.hover {
+      width: 10px; height: 10px;
+      background: rgba(212, 175, 55, 0.9);
+    }
+    
+    /* ===== GLASSMORPHISM ===== */
+    .glass {
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .glass-strong {
+      background: rgba(5, 5, 5, 0.85);
+      backdrop-filter: blur(30px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    /* ===== TEXT GRADIENT ===== */
+    .text-gradient {
+      background: linear-gradient(135deg, #fff 0%, var(--gold) 50%, #fff 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: shine 3s linear infinite;
+    }
+    @keyframes shine {
+      to { background-position: 200% center; }
+    }
+    
+    /* ===== 3D CANVAS ===== */
+    #canvas-container {
+      position: absolute;
+      top: 0; right: 0;
+      width: 55%; height: 100%;
+      z-index: 1;
+    }
+    
+    /* ===== PREMIUM BUTTONS ===== */
+    .btn-premium {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.1rem 2.8rem;
+      background: transparent;
+      color: var(--gold);
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      border: none;
+      cursor: none;
+      overflow: hidden;
+      transition: color 0.4s ease;
+    }
+    .btn-premium::before {
+      content: '';
+      position: absolute; inset: 0;
+      border: 1px solid var(--gold);
+      transition: all 0.4s ease;
+    }
+    .btn-premium::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: var(--gold);
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform 0.5s cubic-bezier(0.77, 0, 0.175, 1);
+      z-index: -1;
+    }
+    .btn-premium:hover { color: var(--dark); }
+    .btn-premium:hover::before {
+      border-color: var(--gold);
+      box-shadow: 0 0 30px rgba(212, 175, 55, 0.3), inset 0 0 20px rgba(212, 175, 55, 0.1);
+    }
+    .btn-premium:hover::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+    .btn-premium .btn-text {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    
+    .btn-glow {
+      position: relative;
+      padding: 1.1rem 2.8rem;
+      background: rgba(212, 175, 55, 0.1);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      color: var(--gold);
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      cursor: none;
+      overflow: hidden;
+      transition: all 0.4s ease;
+    }
+    .btn-glow:hover {
+      background: rgba(212, 175, 55, 0.2);
+      border-color: var(--gold);
+      box-shadow: 0 0 40px rgba(212, 175, 55, 0.2), 0 0 80px rgba(212, 175, 55, 0.1);
+      text-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
+    }
+    
+    /* ===== FILTER BAR ===== */
+    .filter-bar {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(30px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 2px;
+    }
+    .filter-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: white;
+      padding: 0.9rem 2.5rem 0.9rem 1.2rem;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      cursor: none;
+      transition: all 0.3s ease;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23D4AF37' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 1rem center;
+    }
+    .filter-select:hover, .filter-select:focus {
+      border-color: rgba(212, 175, 55, 0.4);
+      background: rgba(255, 255, 255, 0.05);
+      outline: none;
+    }
+    .filter-select option {
+      background: #0a0a0a;
+      color: white;
+      padding: 10px;
+    }
+    .filter-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: rgba(255, 255, 255, 0.35);
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+    .filter-divider {
+      width: 1px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    
+    /* ===== 3D TILT CARDS ===== */
+    .tilt-card {
+      transform-style: preserve-3d;
+      transform: perspective(1000px);
+    }
+    .tilt-card-inner {
+      transition: transform 0.1s ease-out;
+      transform-style: preserve-3d;
+    }
+    .tilt-card .card-shine {
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .tilt-card:hover .card-shine { opacity: 1; }
+    
+    /* ===== PROPERTY CARD ===== */
+    .property-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--dark-lighter);
+      border: 1px solid rgba(255,255,255,0.05);
+      cursor: none;
+    }
+    .property-card img {
+      transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    .property-card:hover img { transform: scale(1.15); }
+    .property-card .card-content {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 2.5rem;
+      background: linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.6) 50%, transparent 100%);
+      transform: translateY(30px);
+      opacity: 0;
+      transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    .property-card:hover .card-content {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    
+    /* ===== HORIZONTAL SCROLL ===== */
+    .horizontal-section {
+      display: flex;
+      flex-wrap: nowrap;
+      width: fit-content;
+    }
+    
+    /* ===== MASK REVEAL ===== */
+    .mask-reveal { clip-path: inset(0 100% 0 0); }
+    
+    /* ===== NOISE OVERLAY ===== */
+    .noise {
+      position: fixed; inset: 0;
+      pointer-events: none;
+      z-index: 9996;
+      opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+    
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--dark); }
+    ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 3px; }
+    
+    /* ===== FLOATING ===== */
+    .float-label {
+      animation: float 6s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-20px); }
+    }
+    
+    @media (max-width: 768px) {
+      body { cursor: auto; }
+      .cursor-main, .cursor-trail-ring, .cursor-dot { display: none !important; }
+      .btn-premium, .btn-glow, .property-card, .filter-select { cursor: pointer; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Noise -->
+  <div class="noise"></div>
+
+  <!-- Loading Screen -->
+  <div id="loader">
+    <div class="loader-text">
+      <span>A</span><span>U</span><span>R</span><span>A</span><span>.</span>
+    </div>
+    <div class="loader-line">
+      <div class="loader-line-fill"></div>
+    </div>
+    <div class="loader-counter">0%</div>
+  </div>
+
+  <!-- Custom Cursor System -->
+  <div class="cursor-main hidden md:block"></div>
+  <div class="cursor-trail-ring hidden md:block"></div>
+  <div class="cursor-dot hidden md:block" id="trail-1"></div>
+  <div class="cursor-dot hidden md:block" id="trail-2"></div>
+  <div class="cursor-dot hidden md:block" id="trail-3"></div>
+
+  <!-- Navigation -->
+  <nav id="navbar" class="fixed top-0 w-full z-50 transition-all duration-700 py-6 opacity-0 -translate-y-full">
+    <div class="container mx-auto px-6 flex justify-between items-center">
+      <a href="#" class="text-2xl font-serif font-bold tracking-wider text-white hover-trigger">
+        AURA<span class="text-[#D4AF37]">.</span>
+      </a>
+      <div class="hidden md:flex items-center gap-10">
+        <a href="#properties" class="nav-link text-xs uppercase tracking-[0.2em] text-white/60 hover:text-[#D4AF37] transition-all duration-300 hover-trigger">Properties</a>
+        <a href="#about" class="nav-link text-xs uppercase tracking-[0.2em] text-white/60 hover:text-[#D4AF37] transition-all duration-300 hover-trigger">About</a>
+        <a href="#gallery" class="nav-link text-xs uppercase tracking-[0.2em] text-white/60 hover:text-[#D4AF37] transition-all duration-300 hover-trigger">Gallery</a>
+        <a href="#contact" class="nav-link text-xs uppercase tracking-[0.2em] text-white/60 hover:text-[#D4AF37] transition-all duration-300 hover-trigger">Contact</a>
+        <button class="btn-premium hover-trigger"><span class="btn-text">Inquire</span></button>
+      </div>
+      <button id="menu-btn" class="md:hidden text-white hover-trigger"><i data-lucide="menu" class="w-6 h-6"></i></button>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section id="hero" class="relative min-h-screen flex items-center overflow-hidden">
+    <div id="canvas-container"></div>
+    <div class="container mx-auto px-6 relative z-10 pt-20">
+      <div class="grid lg:grid-cols-2 gap-12 items-center">
+        <div class="hero-content">
+          <p class="text-[#D4AF37] uppercase tracking-[0.3em] text-xs mb-8 opacity-0 hero-anim">Premium Real Estate</p>
+          <h1 class="font-serif text-5xl md:text-7xl lg:text-[5.5rem] leading-[0.95] mb-10">
+            <div class="overflow-hidden">
+              <span class="block hero-text-line translate-y-full">Redefining</span>
+            </div>
+            <div class="overflow-hidden">
+              <span class="block hero-text-line translate-y-full text-gradient">Luxury</span>
+            </div>
+            <div class="overflow-hidden">
+              <span class="block hero-text-line translate-y-full">Living</span>
+            </div>
+          </h1>
+          <p class="text-white/50 text-base max-w-md mb-12 opacity-0 hero-anim leading-relaxed">
+            Experience architectural excellence in the world's most coveted locations. Where vision meets reality.
+          </p>
+          <div class="flex gap-5 opacity-0 hero-anim items-center">
+            <button class="btn-premium hover-trigger" onclick="lenis.scrollTo('#properties')">
+              <span class="btn-text">Explore <i data-lucide="arrow-right" class="w-4 h-4"></i></span>
+            </button>
+            <button class="btn-glow hover-trigger">Watch Film</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="absolute bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 opacity-0 hero-anim">
+      <span class="text-[10px] uppercase tracking-[0.3em] text-white/30">Scroll</span>
+      <div class="w-px h-16 bg-gradient-to-b from-[#D4AF37] to-transparent"></div>
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section id="stats" class="py-32 relative">
+    <div class="container mx-auto px-6">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-12">
+        <div class="stat-item text-center">
+          <span class="stat-number font-serif text-5xl md:text-7xl text-[#D4AF37] block mb-3" data-target="250">0</span>
+          <span class="text-white/30 uppercase tracking-[0.2em] text-[10px]">Properties Sold</span>
+        </div>
+        <div class="stat-item text-center">
+          <span class="stat-number font-serif text-5xl md:text-7xl text-[#D4AF37] block mb-3" data-target="15">0</span>
+          <span class="text-white/30 uppercase tracking-[0.2em] text-[10px]">Years Experience</span>
+        </div>
+        <div class="stat-item text-center">
+          <span class="stat-number font-serif text-5xl md:text-7xl text-[#D4AF37] block mb-3" data-target="98">0</span>
+          <span class="text-white/30 uppercase tracking-[0.2em] text-[10px]">Satisfaction %</span>
+        </div>
+        <div class="stat-item text-center">
+          <span class="stat-number font-serif text-5xl md:text-7xl text-[#D4AF37] block mb-3" data-target="12">0</span>
+          <span class="text-white/30 uppercase tracking-[0.2em] text-[10px]">Global Locations</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROPERTIES SECTION WITH FILTER BAR -->
+  <section id="properties" class="py-32 relative">
+    <div class="container mx-auto px-6">
+      
+      <!-- Section Header -->
+      <div class="flex justify-between items-end mb-16">
+        <div>
+          <p class="text-[#D4AF37] uppercase tracking-[0.3em] text-xs mb-4">Curated Selection</p>
+          <h2 class="font-serif text-4xl md:text-6xl">Featured Properties</h2>
+        </div>
+        <a href="#" class="hidden md:flex items-center gap-3 text-white/40 hover:text-[#D4AF37] transition-colors uppercase text-xs tracking-[0.2em] hover-trigger">
+          View All <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+        </a>
+      </div>
+
+      <!-- Professional Filter Bar -->
+      <div class="filter-bar p-6 md:p-8 mb-16">
+        <div class="flex flex-col lg:flex-row gap-6 lg:gap-0 lg:items-end">
+          
+          <!-- Location -->
+          <div class="flex-1 lg:pr-6">
+            <label class="filter-label">Location</label>
+            <select class="filter-select w-full hover-trigger" id="filter-location">
+              <option value="all">All Locations</option>
+              <option value="beverly-hills">Beverly Hills</option>
+              <option value="malibu">Malibu</option>
+              <option value="miami">Miami</option>
+              <option value="new-york">New York</option>
+              <option value="dubai">Dubai</option>
+            </select>
+          </div>
+
+          <div class="filter-divider hidden lg:block"></div>
+
+          <!-- Price Range -->
+          <div class="flex-1 lg:px-6">
+            <label class="filter-label">Price Range</label>
+            <select class="filter-select w-full hover-trigger" id="filter-price">
+              <option value="all">Any Price</option>
+              <option value="0-5000000">Under $5M</option>
+              <option value="5000000-10000000">$5M - $10M</option>
+              <option value="10000000-20000000">$10M - $20M</option>
+              <option value="20000000+">$20M+</option>
+            </select>
+          </div>
+
+          <div class="filter-divider hidden lg:block"></div>
+
+          <!-- Bedrooms -->
+          <div class="flex-1 lg:px-6">
+            <label class="filter-label">Bedrooms</label>
+            <select class="filter-select w-full hover-trigger" id="filter-beds">
+              <option value="all">Any Size</option>
+              <option value="3">3+ Beds</option>
+              <option value="4">4+ Beds</option>
+              <option value="5">5+ Beds</option>
+              <option value="6">6+ Beds</option>
+            </select>
+          </div>
+
+          <div class="filter-divider hidden lg:block"></div>
+
+          <!-- Property Type -->
+          <div class="flex-1 lg:px-6">
+            <label class="filter-label">Type</label>
+            <select class="filter-select w-full hover-trigger" id="filter-type">
+              <option value="all">All Types</option>
+              <option value="villa">Villa</option>
+              <option value="penthouse">Penthouse</option>
+              <option value="estate">Estate</option>
+              <option value="mansion">Mansion</option>
+            </select>
+          </div>
+
+          <div class="filter-divider hidden lg:block"></div>
+
+          <!-- Filter Button -->
+          <div class="lg:pl-6">
+            <button id="filter-btn" class="btn-premium w-full lg:w-auto hover-trigger">
+              <span class="btn-text"><i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Filter</span>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Active Filters Display -->
+        <div id="active-filters" class="flex flex-wrap gap-2 mt-6 pt-6 border-t border-white/5 hidden">
+          <span class="text-[10px] uppercase tracking-[0.2em] text-white/30 mr-2 self-center">Active:</span>
+        </div>
+      </div>
+
+      <!-- Property Grid -->
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-10" id="property-grid">
+        
+        <!-- Card 1 -->
+        <div class="property-card tilt-card group h-[550px] hover-trigger property-item" 
+             data-location="beverly-hills" data-price="24500000" data-beds="6" data-type="villa">
+          <div class="tilt-card-inner w-full h-full relative">
+            <div class="card-shine"></div>
+            <img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&q=80" alt="Villa" class="w-full h-full object-cover">
+            <div class="card-content">
+              <p class="text-[#D4AF37] text-xs uppercase tracking-[0.2em] mb-3">Beverly Hills</p>
+              <h3 class="font-serif text-3xl mb-2">The Glass Pavilion</h3>
+              <p class="text-white/50 text-sm mb-6">6 Beds • 8 Baths • 12,000 sqft</p>
+              <p class="font-serif text-3xl text-[#D4AF37]">$24,500,000</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="property-card tilt-card group h-[550px] hover-trigger property-item lg:mt-24" 
+             data-location="malibu" data-price="18900000" data-beds="5" data-type="estate">
+          <div class="tilt-card-inner w-full h-full relative">
+            <div class="card-shine"></div>
+            <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&q=80" alt="Modern House" class="w-full h-full object-cover">
+            <div class="card-content">
+              <p class="text-[#D4AF37] text-xs uppercase tracking-[0.2em] mb-3">Malibu</p>
+              <h3 class="font-serif text-3xl mb-2">Oceanfront Estate</h3>
+              <p class="text-white/50 text-sm mb-6">5 Beds • 6 Baths • 8,500 sqft</p>
+              <p class="font-serif text-3xl text-[#D4AF37]">$18,900,000</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="property-card tilt-card group h-[550px] hover-trigger property-item" 
+             data-location="miami" data-price="12750000" data-beds="4" data-type="penthouse">
+          <div class="tilt-card-inner w-full h-full relative">
+            <div class="card-shine"></div>
+            <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800&q=80" alt="Luxury Home" class="w-full h-full object-cover">
+            <div class="card-content">
+              <p class="text-[#D4AF37] text-xs uppercase tracking-[0.2em] mb-3">Miami</p>
+              <h3 class="font-serif text-3xl mb-2">Penthouse Skyline</h3>
+              <p class="text-white/50 text-sm mb-6">4 Beds • 5 Baths • 6,200 sqft</p>
+              <p class="font-serif text-3xl text-[#D4AF37]">$12,750,000</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4 -->
+        <div class="property-card tilt-card group h-[550px] hover-trigger property-item" 
+             data-location="new-york" data-price="32000000" data-beds="5" data-type="penthouse">
+          <div class="tilt-card-inner w-full h-full relative">
+            <div class="card-shine"></div>
+            <img src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=800&q=80" alt="Penthouse" class="w-full h-full object-cover">
+            <div class="card-content">
+              <p class="text-[#D4AF37] text-xs uppercase tracking-[0.2em] mb-3">New York</p>
+              <h3 class="font-serif text-3xl mb-2">Manhattan Sky Suite</h3>
+              <p class="text-white/50 text-sm mb-6">5 Beds • 7 Baths • 9,800 sqft</p>
+              <p class="font-serif text-3xl text-[#D4AF37]">$32,000,000</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 5 -->
+        <div class="property-card tilt-card group h-[550px] hover-trigger property-item lg:mt-24" 
+             data-location="dubai" data-price="45000000" data-beds="6" data-type="mansion">
+          <div class="tilt-card-inner w-full h-full relative">
+            <div class="card-shine"></div>
+            <img src="https://images.unsplash.com/photo-1600573472550-8090b5e0745e?w=800&q=80" alt="Mansion" class="w-full h-full object-cover">
+            <div class="card-content">
+              <p class="text-[#D4AF37] text-xs uppercase tracking-[0.2em] mb-3">Dubai</p>
+              <h3 class="font-serif text-3xl mb-2">Desert Pearl Palace</h3>
+              <p class="text-white/50 text-sm mb-6">6 Beds • 9 Baths • 15,000 sqft</p>
+              <p class="font-serif text-3xl text-[#D4AF37]">$45,000,000</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 6 -->
+        <div class="property-card tilt-card group h-[550px] hover-trigger property-item" 
+             data-location="beverly-hills" data-price="8500000" data-beds="4" data-type="villa">
+          <div class="tilt-card-inner w-full h-full relative">
+            <div class="card-shine"></div>
+            <img src="https://images.unsplash.com/photo-1600585154363-67eb9e2e2099?w=800&q=80" alt="Villa" class="w-full h-full object-cover">
+            <div class="card-content">
+              <p class="text-[#D4AF37] text-xs uppercase tracking-[0.2em] mb-3">Beverly Hills</p>
+              <h3 class="font-serif text-3xl mb-2">Sunset Ridge Villa</h3>
+              <p class="text-white/50 text-sm mb-6">4 Beds • 5 Baths • 7,200 sqft</p>
+              <p class="font-serif text-3xl text-[#D4AF37]">$8,500,000</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- No Results Message -->
+      <div id="no-results" class="hidden text-center py-24">
+        <i data-lucide="search-x" class="w-12 h-12 text-[#D4AF37]/30 mx-auto mb-6"></i>
+        <h3 class="font-serif text-2xl text-white/60 mb-2">No properties found</h3>
+        <p class="text-white/30 text-sm">Try adjusting your filters to see more results.</p>
+        <button id="reset-filters" class="btn-glow mt-8 hover-trigger">Reset All Filters</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section id="about" class="py-32 relative overflow-hidden">
+    <div class="container mx-auto px-6">
+      <div class="grid lg:grid-cols-2 gap-20 items-center">
+        <div class="relative">
+          <div class="mask-reveal about-image aspect-[4/5] overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800&q=80" alt="Interior" class="w-full h-full object-cover scale-110">
+          </div>
+          <div class="absolute -bottom-8 -right-8 w-56 h-56 glass flex items-center justify-center about-badge float-label">
+            <div class="text-center">
+              <span class="font-serif text-5xl text-[#D4AF37] block mb-1">15+</span>
+              <span class="text-[10px] uppercase tracking-[0.2em] text-white/50">Years of<br>Excellence</span>
+            </div>
+          </div>
+        </div>
+        <div class="about-content">
+          <p class="text-[#D4AF37] uppercase tracking-[0.3em] text-xs mb-8">Our Philosophy</p>
+          <h2 class="font-serif text-4xl md:text-6xl mb-10 leading-tight">Crafting Spaces<br>That <em class="text-[#D4AF37]">Inspire</em></h2>
+          <p class="text-white/50 leading-relaxed mb-8">
+            We believe that a home is more than just a structure—it's a canvas for life's most precious moments. Our curated portfolio represents the pinnacle of architectural innovation.
+          </p>
+          <p class="text-white/40 leading-relaxed mb-12">
+            From concept to closing, we orchestrate every detail with precision and care, ensuring that your journey to exceptional living is as extraordinary as the destination itself.
+          </p>
+          <div class="grid grid-cols-2 gap-10">
+            <div class="about-feature">
+              <div class="w-12 h-12 rounded-full border border-[#D4AF37]/30 flex items-center justify-center mb-6">
+                <i data-lucide="gem" class="w-5 h-5 text-[#D4AF37]"></i>
+              </div>
+              <h4 class="font-serif text-xl mb-3">Bespoke Service</h4>
+              <p class="text-white/40 text-sm leading-relaxed">Tailored experiences for discerning clients worldwide.</p>
+            </div>
+            <div class="about-feature">
+              <div class="w-12 h-12 rounded-full border border-[#D4AF37]/30 flex items-center justify-center mb-6">
+                <i data-lucide="shield" class="w-5 h-5 text-[#D4AF37]"></i>
+              </div>
+              <h4 class="font-serif text-xl mb-3">Trusted Legacy</h4>
+              <p class="text-white/40 text-sm leading-relaxed">Decades of expertise in luxury property curation.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gallery -->
+  <section id="gallery" class="py-32 relative">
+    <div class="container mx-auto px-6 mb-20">
+      <p class="text-[#D4AF37] uppercase tracking-[0.3em] text-xs mb-4">Portfolio</p>
+      <h2 class="font-serif text-4xl md:text-6xl">The Collection</h2>
+    </div>
+    <div class="gallery-wrapper overflow-hidden">
+      <div class="horizontal-section gap-10 px-6" id="horizontal-scroll">
+        <div class="gallery-item flex-shrink-0 w-[350px] md:w-[550px] h-[450px] md:h-[550px] relative overflow-hidden group hover-trigger">
+          <img src="https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=800&q=80" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Property">
+          <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center">
+            <span class="font-serif text-3xl text-white tracking-wide">The Horizon Villa</span>
+          </div>
+        </div>
+        <div class="gallery-item flex-shrink-0 w-[350px] md:w-[550px] h-[450px] md:h-[550px] relative overflow-hidden group hover-trigger">
+          <img src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=800&q=80" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Property">
+          <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center">
+            <span class="font-serif text-3xl text-white tracking-wide">Azure Residence</span>
+          </div>
+        </div>
+        <div class="gallery-item flex-shrink-0 w-[350px] md:w-[550px] h-[450px] md:h-[550px] relative overflow-hidden group hover-trigger">
+          <img src="https://images.unsplash.com/photo-1600573472550-8090b5e0745e?w=800&q=80" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Property">
+          <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center">
+            <span class="font-serif text-3xl text-white tracking-wide">Golden Oak Manor</span>
+          </div>
+        </div>
+        <div class="gallery-item flex-shrink-0 w-[350px] md:w-[550px] h-[450px] md:h-[550px] relative overflow-hidden group hover-trigger">
+          <img src="https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=800&q=80" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Property">
+          <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center">
+            <span class="font-serif text-3xl text-white tracking-wide">Sterling Heights</span>
+          </div>
+        </div>
+        <div class="gallery-item flex-shrink-0 w-[350px] md:w-[550px] h-[450px] md:h-[550px] relative overflow-hidden group hover-trigger">
+          <img src="https://images.unsplash.com/photo-1600585154363-67eb9e2e2099?w=800&q=80" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt="Property">
+          <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-center justify-center">
+            <span class="font-serif text-3xl text-white tracking-wide">The Pearl</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials -->
+  <section id="testimonials" class="py-32 relative">
+    <div class="container mx-auto px-6">
+      <div class="max-w-4xl mx-auto text-center mb-24">
+        <p class="text-[#D4AF37] uppercase tracking-[0.3em] text-xs mb-6">Testimonials</p>
+        <h2 class="font-serif text-4xl md:text-6xl">Client Stories</h2>
+      </div>
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="testimonial-card glass p-10 hover-trigger">
+          <i data-lucide="quote" class="w-8 h-8 text-[#D4AF37] mb-8"></i>
+          <p class="text-white/60 leading-relaxed mb-10 text-sm">"Aura transformed our search for the perfect home into an extraordinary journey. Their attention to detail is unmatched."</p>
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-[#D4AF37]/20 to-transparent border border-[#D4AF37]/20 flex items-center justify-center">
+              <span class="font-serif text-[#D4AF37] text-sm">JM</span>
+            </div>
+            <div>
+              <p class="font-medium text-sm">James Mitchell</p>
+              <p class="text-white/30 text-xs">Beverly Hills Estate</p>
+            </div>
+          </div>
+        </div>
+        <div class="testimonial-card glass p-10 md:mt-16 hover-trigger">
+          <i data-lucide="quote" class="w-8 h-8 text-[#D4AF37] mb-8"></i>
+          <p class="text-white/60 leading-relaxed mb-10 text-sm">"The team's expertise in luxury properties made all the difference. They understood exactly what we were looking for."</p>
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-[#D4AF37]/20 to-transparent border border-[#D4AF37]/20 flex items-center justify-center">
+              <span class="font-serif text-[#D4AF37] text-sm">SC</span>
+            </div>
+            <div>
+              <p class="font-medium text-sm">Sarah Chen</p>
+              <p class="text-white/30 text-xs">Malibu Oceanfront</p>
+            </div>
+          </div>
+        </div>
+        <div class="testimonial-card glass p-10 hover-trigger">
+          <i data-lucide="quote" class="w-8 h-8 text-[#D4AF37] mb-8"></i>
+          <p class="text-white/60 leading-relaxed mb-10 text-sm">"From the first consultation to the final walkthrough, every moment was handled with professionalism and grace."</p>
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-[#D4AF37]/20 to-transparent border border-[#D4AF37]/20 flex items-center justify-center">
+              <span class="font-serif text-[#D4AF37] text-sm">RW</span>
+            </div>
+            <div>
+              <p class="font-medium text-sm">Robert Williams</p>
+              <p class="text-white/30 text-xs">Miami Penthouse</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section id="contact" class="py-32 relative overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-[#D4AF37]/5 to-transparent"></div>
+    <div class="container mx-auto px-6 relative z-10">
+      <div class="max-w-5xl mx-auto glass p-16 md:p-24 text-center border border-[#D4AF37]/10">
+        <p class="text-[#D4AF37] uppercase tracking-[0.3em] text-xs mb-8">Begin Your Journey</p>
+        <h2 class="font-serif text-4xl md:text-6xl lg:text-7xl mb-10 leading-[0.95]">Let's Create Your<br><em class="text-[#D4AF37]">Legacy</em></h2>
+        <p class="text-white/50 max-w-2xl mx-auto mb-14 leading-relaxed">
+          Whether you're seeking an architectural masterpiece or a serene retreat, our team is ready to guide you home.
+        </p>
+        <form class="max-w-lg mx-auto space-y-6 mb-12" onsubmit="event.preventDefault();">
+          <div class="relative">
+            <input type="email" placeholder="Your Email Address" class="w-full bg-white/5 border border-white/10 px-8 py-5 text-white placeholder-white/20 focus:outline-none focus:border-[#D4AF37] transition-all duration-500 text-sm tracking-wide">
+          </div>
+          <button type="submit" class="btn-premium w-full hover-trigger"><span class="btn-text">Schedule Consultation <i data-lucide="arrow-right" class="w-4 h-4"></i></span></button>
+        </form>
+        <p class="text-white/20 text-xs tracking-wide">Or call us directly at <span class="text-[#D4AF37]">+1 (888) 999-0000</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-16 border-t border-white/5">
+    <div class="container mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-8">
+      <a href="#" class="text-2xl font-serif font-bold tracking-wider hover-trigger">
+        AURA<span class="text-[#D4AF37]">.</span>
+      </a>
+      <p class="text-white/20 text-xs tracking-wide"> 2026 Aura Real Estate. All rights reserved.</p>
+      <div class="flex gap-8">
+        <a href="#" class="text-white/20 hover:text-[#D4AF37] transition-colors duration-300 hover-trigger"><i data-lucide="instagram" class="w-5 h-5"></i></a>
+        <a href="#" class="text-white/20 hover:text-[#D4AF37] transition-colors duration-300 hover-trigger"><i data-lucide="twitter" class="w-5 h-5"></i></a>
+        <a href="#" class="text-white/20 hover:text-[#D4AF37] transition-colors duration-300 hover-trigger"><i data-lucide="linkedin" class="w-5 h-5"></i></a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    lucide.createIcons();
+    
+    // ===== LENIS SMOOTH SCROLL =====
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    });
+    function raf(time) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((time) => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+    
+    // ===== LOADING SEQUENCE =====
+    const loader = document.getElementById('loader');
+    const loaderLetters = document.querySelectorAll('.loader-text span');
+    const loaderFill = document.querySelector('.loader-line-fill');
+    const loaderCounter = document.querySelector('.loader-counter');
+    
+    const loadTl = gsap.timeline();
+    loadTl.to(loaderLetters, {
+      y: 0,
+      duration: 1,
+      stagger: 0.08,
+      ease: "power4.out",
+      delay: 0.3
+    });
+    loadTl.to(loaderFill, {
+      width: "100%",
+      duration: 2,
+      ease: "power2.inOut",
+      onUpdate: function() {
+        loaderCounter.textContent = Math.round(this.progress() * 100) + "%";
+      }
+    }, "-=0.5");
+    loadTl.to(loader, {
+      yPercent: -100,
+      duration: 1.2,
+      ease: "power4.inOut",
+      delay: 0.3
+    });
+    loadTl.add(() => {
+      initHeroAnimations();
+      initNavbar();
+    });
+    
+    // ===== FUNCTIONAL CURSOR TRAIL SYSTEM =====
+    const cursorMain = document.querySelector('.cursor-main');
+    const cursorTrailRing = document.querySelector('.cursor-trail-ring');
+    const trailDots = [
+      document.getElementById('trail-1'),
+      document.getElementById('trail-2'),
+      document.getElementById('trail-3')
+    ];
+    
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+    
+    // Trail positions with physics-based lag
+    const trailPos = trailDots.map(() => ({ x: mouseX, y: mouseY }));
+    let ringPos = { x: mouseX, y: mouseY };
+    
+    window.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+      
+      // Main cursor instant
+      cursorMain.style.left = mouseX + 'px';
+      cursorMain.style.top = mouseY + 'px';
+    });
+    
+    // Physics loop for trails
+    let lastTime = 0;
+    function updateCursorTrails(timestamp) {
+      const dt = timestamp - lastTime;
+      lastTime = timestamp;
+      
+      // Trail ring follows with medium lag
+      ringPos.x += (mouseX - ringPos.x) * 0.12;
+      ringPos.y += (mouseY - ringPos.y) * 0.12;
+      cursorTrailRing.style.left = ringPos.x + 'px';
+      cursorTrailRing.style.top = ringPos.y + 'px';
+      
+      // 3 dots follow with increasing lag (chain effect)
+      let targetX = mouseX;
+      let targetY = mouseY;
+      
+      trailDots.forEach((dot, i) => {
+        const speed = 0.08 - (i * 0.015); // dot 1: 0.08, dot 2: 0.065, dot 3: 0.05
+        trailPos[i].x += (targetX - trailPos[i].x) * speed;
+        trailPos[i].y += (targetY - trailPos[i].y) * speed;
+        
+        dot.style.left = trailPos[i].x + 'px';
+        dot.style.top = trailPos[i].y + 'px';
+        
+        // Each dot follows the previous one slightly
+        targetX = trailPos[i].x;
+        targetY = trailPos[i].y;
+      });
+      
+      requestAnimationFrame(updateCursorTrails);
+    }
+    requestAnimationFrame(updateCursorTrails);
+    
+    // Hover effects
+    document.querySelectorAll('.hover-trigger').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        cursorMain.classList.add('hover');
+        cursorTrailRing.classList.add('hover');
+        trailDots.forEach(d => d.classList.add('hover'));
+      });
+      el.addEventListener('mouseleave', () => {
+        cursorMain.classList.remove('hover');
+        cursorTrailRing.classList.remove('hover');
+        trailDots.forEach(d => d.classList.remove('hover'));
+      });
+    });
+    
+    // ===== THREE.JS 3D SCENE =====
+    const initThreeJS = () => {
+      const container = document.getElementById('canvas-container');
+      if (!container || window.innerWidth < 1024) return;
+      
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(75, container.offsetWidth / container.offsetHeight, 0.1, 1000);
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setSize(container.offsetWidth, container.offsetHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+      
+      const group = new THREE.Group();
+      scene.add(group);
+      
+      // Wireframe icosahedron
+      const icoGeo = new THREE.IcosahedronGeometry(2, 1);
+      const icoMat = new THREE.MeshBasicMaterial({ 
+        color: 0xD4AF37, wireframe: true, transparent: true, opacity: 0.25
+      });
+      const icosahedron = new THREE.Mesh(icoGeo, icoMat);
+      group.add(icosahedron);
+      
+      // Inner glow core
+      const innerGeo = new THREE.IcosahedronGeometry(1.2, 0);
+      const innerMat = new THREE.MeshBasicMaterial({
+        color: 0xD4AF37, transparent: true, opacity: 0.08, wireframe: false
+      });
+      group.add(new THREE.Mesh(innerGeo, innerMat));
+      
+      // Orbiting torus rings
+      const torusGeo = new THREE.TorusGeometry(3, 0.02, 16, 100);
+      const torusMat = new THREE.MeshBasicMaterial({ color: 0xD4AF37, transparent: true, opacity: 0.15 });
+      const t1 = new THREE.Mesh(torusGeo, torusMat);
+      const t2 = new THREE.Mesh(torusGeo, torusMat);
+      const t3 = new THREE.Mesh(torusGeo, torusMat);
+      t1.rotation.x = Math.PI / 2;
+      t2.rotation.y = Math.PI / 3;
+      t3.rotation.x = Math.PI / 4;
+      t3.rotation.y = Math.PI / 4;
+      group.add(t1, t2, t3);
+      
+      // Floating cubes
+      const cubeGeo = new THREE.BoxGeometry(0.15, 0.15, 0.15);
+      const cubeMat = new THREE.MeshBasicMaterial({ color: 0xD4AF37, transparent: true, opacity: 0.4 });
+      for (let i = 0; i < 15; i++) {
+        const cube = new THREE.Mesh(cubeGeo, cubeMat);
+        cube.position.set((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7, (Math.random() - 0.5) * 5);
+        cube.userData = { sx: (Math.random() - 0.5) * 0.01, sy: (Math.random() - 0.5) * 0.01 };
+        group.add(cube);
+      }
+      
+      // Particles
+      const pGeo = new THREE.BufferGeometry();
+      const pCount = 500;
+      const pArray = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount * 3; i++) pArray[i] = (Math.random() - 0.5) * 12;
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pArray, 3));
+      const pMat = new THREE.PointsMaterial({ size: 0.025, color: 0xD4AF37, transparent: true, opacity: 0.5 });
+      scene.add(new THREE.Points(pGeo, pMat));
+      
+      camera.position.z = 5.5;
+      
+      let targetRX = 0, targetRY = 0;
+      window.addEventListener('mousemove', (e) => {
+        targetRX = (e.clientY / window.innerHeight - 0.5) * 0.5;
+        targetRY = (e.clientX / window.innerWidth - 0.5) * 0.5;
+      });
+      
+      const clock = new THREE.Clock();
+      const animate = () => {
+        requestAnimationFrame(animate);
+        const time = clock.getElapsedTime();
+        
+        group.rotation.x += (targetRX - group.rotation.x) * 0.05;
+        group.rotation.y += (targetRY - group.rotation.y) * 0.05;
+        
+        icosahedron.rotation.x += 0.003;
+        icosahedron.rotation.y += 0.005;
+        
+        t1.rotation.z += 0.002;
+        t2.rotation.x += 0.002;
+        t3.rotation.z -= 0.002;
+        
+        group.children.forEach(c => {
+          if (c.userData.sx) {
+            c.rotation.x += c.userData.sx;
+            c.rotation.y += c.userData.sy;
+            c.position.y += Math.sin(time + c.position.x) * 0.002;
+          }
+        });
+        
+        group.position.y = Math.sin(time * 0.5) * 0.15;
+        renderer.render(scene, camera);
+      };
+      animate();
+      
+      window.addEventListener('resize', () => {
+        camera.aspect = container.offsetWidth / container.offsetHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.offsetWidth, container.offsetHeight);
+      });
+    };
+    initThreeJS();
+    
+    // ===== GSAP ANIMATIONS =====
+    gsap.registerPlugin(ScrollTrigger);
+    
+    function initNavbar() {
+      gsap.to('#navbar', { opacity: 1, y: 0, duration: 1, ease: "power3.out", delay: 0.2 });
+    }
+    
+    function initHeroAnimations() {
+      const tl = gsap.timeline();
+      tl.to('.hero-text-line', { y: 0, duration: 1.4, stagger: 0.2, ease: "power4.out" })
+        .to('.hero-anim', { opacity: 1, y: 0, duration: 1.2, stagger: 0.15, ease: "power3.out" }, "-=1");
+    }
+    
+    ScrollTrigger.create({
+      start: 'top -100',
+      end: 99999,
+      toggleClass: { className: 'glass-strong py-4', targets: '#navbar' }
+    });
+    
+    // Stats
+    document.querySelectorAll('.stat-number').forEach(stat => {
+      const target = parseInt(stat.getAttribute('data-target'));
+      ScrollTrigger.create({
+        trigger: stat, start: 'top 85%', once: true,
+        onEnter: () => gsap.to(stat, { innerHTML: target, duration: 2.5, snap: { innerHTML: 1 }, ease: "power2.out" })
+      });
+    });
+    
+    // Property Cards
+    gsap.from('.property-item', {
+      scrollTrigger: { trigger: '#properties', start: 'top 70%' },
+      scale: 0.8, y: 100, opacity: 0, duration: 1.4, stagger: 0.25, ease: "power4.out"
+    });
+    
+    // About
+    gsap.to('.about-image', {
+      scrollTrigger: { trigger: '#about', start: 'top 60%' },
+      clipPath: 'inset(0 0% 0 0)', duration: 1.8, ease: "power3.inOut"
+    });
+    gsap.from('.about-badge', {
+      scrollTrigger: { trigger: '#about', start: 'top 50%' },
+      scale: 0, rotation: -15, duration: 1.2, ease: "back.out(1.7)"
+    });
+    gsap.from('.about-content > *', {
+      scrollTrigger: { trigger: '.about-content', start: 'top 70%' },
+      y: 60, opacity: 0, duration: 1.2, stagger: 0.2, ease: "power3.out"
+    });
+    gsap.from('.about-feature', {
+      scrollTrigger: { trigger: '.about-feature', start: 'top 80%' },
+      y: 40, opacity: 0, duration: 1, stagger: 0.25, ease: "power3.out"
+    });
+    
+    // Horizontal Gallery
+    const hSection = document.getElementById('horizontal-scroll');
+    if (hSection) {
+      gsap.to(hSection, {
+        x: () => -(hSection.scrollWidth - window.innerWidth + 100),
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".gallery-wrapper", start: "top top",
+          end: () => `+=${hSection.scrollWidth - window.innerWidth}`,
+          scrub: 1, pin: true, anticipatePin: 1, invalidateOnRefresh: true
+        }
+      });
+    }
+    
+    // Testimonials
+    gsap.from('.testimonial-card', {
+      scrollTrigger: { trigger: '#testimonials', start: 'top 70%' },
+      y: 100, opacity: 0, duration: 1.4, stagger: 0.2, ease: "power4.out"
+    });
+    
+    // Contact
+    gsap.from('#contact .glass > *', {
+      scrollTrigger: { trigger: '#contact', start: 'top 60%' },
+      y: 60, opacity: 0, duration: 1.2, stagger: 0.15, ease: "power3.out"
+    });
+    
+    // Parallax
+    gsap.utils.toArray('.property-card img, .about-image img').forEach(img => {
+      gsap.to(img, {
+        yPercent: -10, ease: "none",
+        scrollTrigger: { trigger: img.closest('.property-card, .about-image'), start: "top bottom", end: "bottom top", scrub: true }
+      });
+    });
+    
+    // ===== 3D TILT CARDS =====
+    document.querySelectorAll('.tilt-card').forEach(card => {
+      const inner = card.querySelector('.tilt-card-inner');
+      if (!inner) return;
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        const rx = ((y - cy) / cy) * -8;
+        const ry = ((x - cx) / cx) * 8;
+        inner.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg) scale3d(1.02, 1.02, 1.02)`;
+        const shine = card.querySelector('.card-shine');
+        if (shine) shine.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(255,255,255,0.15) 0%, transparent 60%)`;
+      });
+      card.addEventListener('mouseleave', () => {
+        inner.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)';
+      });
+    });
+    
+    // ===== MAGNETIC BUTTONS =====
+    document.querySelectorAll('.btn-premium, .btn-glow').forEach(btn => {
+      btn.addEventListener('mousemove', (e) => {
+        const rect = btn.getBoundingClientRect();
+        gsap.to(btn, { x: (e.clientX - rect.left - rect.width / 2) * 0.4, y: (e.clientY - rect.top - rect.height / 2) * 0.4, duration: 0.4, ease: "power2.out" });
+      });
+      btn.addEventListener('mouseleave', () => gsap.to(btn, { x: 0, y: 0, duration: 0.4, ease: "power2.out" }));
+    });
+    
+    // ===== SMOOTH SCROLL LINKS =====
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) lenis.scrollTo(target);
+      });
+    });
+    
+    // ===== FILTER BAR LOGIC =====
+    const filterLocation = document.getElementById('filter-location');
+    const filterPrice = document.getElementById('filter-price');
+    const filterBeds = document.getElementById('filter-beds');
+    const filterType = document.getElementById('filter-type');
+    const filterBtn = document.getElementById('filter-btn');
+    const resetBtn = document.getElementById('reset-filters');
+    const propertyGrid = document.getElementById('property-grid');
+    const noResults = document.getElementById('no-results');
+    const activeFiltersContainer = document.getElementById('active-filters');
+    
+    const properties = Array.from(document.querySelectorAll('.property-item'));
+    
+    function getActiveFilterTags() {
+      const tags = [];
+      if (filterLocation.value !== 'all') tags.push({ label: filterLocation.options[filterLocation.selectedIndex].text, type: 'location' });
+      if (filterPrice.value !== 'all') tags.push({ label: filterPrice.options[filterPrice.selectedIndex].text, type: 'price' });
+      if (filterBeds.value !== 'all') tags.push({ label: filterBeds.options[filterBeds.selectedIndex].text, type: 'beds' });
+      if (filterType.value !== 'all') tags.push({ label: filterType.options[filterType.selectedIndex].text, type: 'type' });
+      return tags;
+    }
+    
+    function renderActiveTags() {
+      const tags = getActiveFilterTags();
+      activeFiltersContainer.innerHTML = '<span class="text-[10px] uppercase tracking-[0.2em] text-white/30 mr-2 self-center">Active:</span>';
+      
+      if (tags.length === 0) {
+        activeFiltersContainer.classList.add('hidden');
+        return;
+      }
+      
+      activeFiltersContainer.classList.remove('hidden');
+      tags.forEach(tag => {
+        const pill = document.createElement('span');
+        pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 bg-[#D4AF37]/10 border border-[#D4AF37]/20 text-[#D4AF37] text-[10px] uppercase tracking-wider rounded-sm';
+        pill.innerHTML = `${tag.label} <button class="hover:text-white transition-colors remove-tag" data-type="${tag.type}"><i data-lucide="x" class="w-3 h-3"></i></button>`;
+        activeFiltersContainer.appendChild(pill);
+      });
+      lucide.createIcons();
+      
+      // Add remove listeners
+      document.querySelectorAll('.remove-tag').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const type = btn.getAttribute('data-type');
+          if (type === 'location') filterLocation.value = 'all';
+          if (type === 'price') filterPrice.value = 'all';
+          if (type === 'beds') filterBeds.value = 'all';
+          if (type === 'type') filterType.value = 'all';
+          applyFilters();
+        });
+      });
+    }
+    
+    function applyFilters() {
+      const loc = filterLocation.value;
+      const price = filterPrice.value;
+      const beds = parseInt(filterBeds.value) || 0;
+      const type = filterType.value;
+      
+      let visibleCount = 0;
+      
+      properties.forEach(card => {
+        const cardLoc = card.getAttribute('data-location');
+        const cardPrice = parseInt(card.getAttribute('data-price'));
+        const cardBeds = parseInt(card.getAttribute('data-beds'));
+        const cardType = card.getAttribute('data-type');
+        
+        let matches = true;
+        
+        if (loc !== 'all' && cardLoc !== loc) matches = false;
+        if (type !== 'all' && cardType !== type) matches = false;
+        if (beds > 0 && cardBeds < beds) matches = false;
+        
+        if (price !== 'all') {
+          if (price === '0-5000000' && cardPrice >= 5000000) matches = false;
+          if (price === '5000000-10000000' && (cardPrice < 5000000 || cardPrice >= 10000000)) matches = false;
+          if (price === '10000000-20000000' && (cardPrice < 10000000 || cardPrice >= 20000000)) matches = false;
+          if (price === '20000000+' && cardPrice < 20000000) matches = false;
+        }
+        
+        if (matches) {
+          visibleCount++;
+          gsap.to(card, { scale: 1, opacity: 1, duration: 0.6, ease: "power3.out", display: 'block' });
+          setTimeout(() => card.style.pointerEvents = 'auto', 300);
+        } else {
+          gsap.to(card, { scale: 0.9, opacity: 0, duration: 0.5, ease: "power3.in", onComplete: () => {
+            card.style.display = 'none';
+            card.style.pointerEvents = 'none';
+          }});
+        }
+      });
+      
+      if (visibleCount === 0) {
+        gsap.to(noResults, { opacity: 1, duration: 0.5, display: 'flex' });
+      } else {
+        gsap.to(noResults, { opacity: 0, duration: 0.3, onComplete: () => noResults.style.display = 'none' });
+      }
+      
+      renderActiveTags();
+    }
+    
+    filterBtn.addEventListener('click', applyFilters);
+    
+    resetBtn.addEventListener('click', () => {
+      filterLocation.value = 'all';
+      filterPrice.value = 'all';
+      filterBeds.value = 'all';
+      filterType.value = 'all';
+      applyFilters();
+    });
+    
+    // Auto-filter on change for desktop
+    [filterLocation, filterPrice, filterBeds, filterType].forEach(sel => {
+      sel.addEventListener('change', applyFilters);
+    });
+  </script>
+</body>
+</html>
